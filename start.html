@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwiftLedger — Ultra-Fast Digital Capital</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==========================================
+           DESIGN TOKENS
+           ========================================== */
+        :root {
+            --cream:        #FAF5EB;
+            --cream-2:      #F3EBDD;
+            --cream-3:      #EEE3D0;
+            --ink:          #17140F;
+            --ink-2:        #2A251E;
+            --muted:        #6E655A;
+            --muted-2:      #9C9284;
+            --line:         #E7DECB;
+            --line-2:       #F0E8D8;
+            --card:         #FFFFFF;
+            --card-soft:    #FCF9F2;
+
+            --indigo:       #4F46E5;
+            --indigo-2:     #4338CA;
+            --indigo-soft:  #EEF0FF;
+            --indigo-line:  #DADBFF;
+            --amber:        #E8590C;
+            --amber-soft:   #FFEFE3;
+            --green:        #059669;
+            --green-soft:   #E7F8F0;
+
+            --radius-2xl:   28px;
+            --radius-xl:    22px;
+            --radius-lg:    16px;
+            --radius-md:    12px;
+            --radius-pill:  100px;
+
+            --shadow-sm:    0 4px 14px -8px rgba(23, 20, 15, 0.10);
+            --shadow-md:    0 16px 40px -20px rgba(23, 20, 15, 0.22),
+                            0 6px 16px -10px rgba(23, 20, 15, 0.10);
+            --shadow-lg:    0 32px 64px -28px rgba(23, 20, 15, 0.26),
+                            0 12px 24px -12px rgba(23, 20, 15, 0.10);
+
+            --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        }
+
+        /* ==========================================
+           RESET & BASE
+           ========================================== */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--cream);
+            color: var(--ink);
+            line-height: 1.6;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-image:
+                radial-gradient(at 6% 2%,  rgba(255, 226, 188, 0.55) 0px, transparent 42%),
+                radial-gradient(at 94% 96%, rgba(203, 220, 255, 0.55) 0px, transparent 46%);
+            background-attachment: fixed;
+            color-scheme: light;
+        }
+
+        /* Subtle grain overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            pointer-events: none;
+            opacity: 0.035;
+            mix-blend-mode: multiply;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+        }
+
+        a { color: inherit; text-decoration: none; }
+        button { font-family: inherit; }
+        img, svg { display: block; }
+
+        ::selection {
+            background: var(--indigo);
+            color: #fff;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--indigo);
+            outline-offset: 3px;
+            border-radius: 4px;
+        }
+
+        section[id] { scroll-margin-top: 120px; }
+
+        .container {
+            width: 100%;
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* ==========================================
+           FLOATING PILL NAVIGATION
+           ========================================== */
+        .nav-shell {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 32px);
+            max-width: 1240px;
+            z-index: 1000;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 10px 10px 10px 20px;
+            background: rgba(250, 245, 235, 0.78);
+            backdrop-filter: blur(20px) saturate(160%);
+            -webkit-backdrop-filter: blur(20px) saturate(160%);
+            border: 1px solid rgba(231, 222, 203, 0.9);
+            border-radius: var(--radius-pill);
+            box-shadow: 0 10px 34px -14px rgba(23, 20, 15, 0.16);
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: -0.4px;
+            color: var(--ink);
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            display: grid;
+            place-items: center;
+            color: #fff;
+            font-weight: 900;
+            font-size: 1rem;
+            box-shadow:
+                0 6px 16px -6px rgba(79, 70, 229, 0.6),
+                inset 0 1px 0 rgba(255,255,255,0.25);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 4px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            display: inline-block;
+            padding: 8px 14px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--muted);
+            border-radius: var(--radius-pill);
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--ink);
+            background: rgba(23, 20, 15, 0.045);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ==========================================
+           BUTTONS
+           ========================================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 20px;
+            border-radius: var(--radius-pill);
+            font-size: 0.92rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.2s ease,
+                        background 0.2s ease,
+                        color 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--ink);
+            border: 1px solid transparent;
+        }
+        .btn-ghost:hover {
+            background: rgba(23, 20, 15, 0.05);
+        }
+
+        .btn-outline {
+            background: #FFFFFF;
+            color: var(--ink);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-outline:hover {
+            border-color: var(--indigo-line);
+            box-shadow: 0 8px 20px -10px rgba(23, 20, 15, 0.16);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4F46E5 0%, #6D28D9 100%);
+            color: #fff;
+            box-shadow:
+                0 10px 24px -10px rgba(79, 70, 229, 0.55),
+                inset 0 1px 0 rgba(255,255,255,0.18);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow:
+                0 16px 34px -12px rgba(79, 70, 229, 0.65),
+                inset 0 1px 0 rgba(255,255,255,0.22);
+        }
+        .btn-primary::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 60%;
+            height: 200%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.7s ease;
+        }
+        .btn-primary:hover::after {
+            left: 130%;
+        }
+
+        .btn-lg {
+            padding: 16px 28px;
+            font-size: 1rem;
+        }
+
+        .pulse-effect {
+            animation: pulseRing 2.6s ease-out infinite;
+        }
+        @keyframes pulseRing {
+            0%   { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45); }
+            70%  { box-shadow: 0 0 0 18px rgba(79, 70, 229, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+        }
+
+        /* ==========================================
+           HERO
+           ========================================== */
+        .hero {
+            position: relative;
+            padding: 156px 0 96px;
+            z-index: 1;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: 56px;
+            align-items: center;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px 6px 10px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-pill);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--ink-2);
+            letter-spacing: -0.1px;
+            box-shadow: var(--shadow-sm);
+        }
+        .eyebrow .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.15);
+            animation: pulseDot 2s ease-in-out infinite;
+        }
+        @keyframes pulseDot {
+            0%, 100% { box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.15); }
+            50%      { box-shadow: 0 0 0 7px rgba(5, 150, 105, 0.05); }
+        }
+
+        .hero-title {
+            font-size: clamp(2.5rem, 5.4vw, 4.35rem);
+            line-height: 1.02;
+            letter-spacing: -0.04em;
+            font-weight: 800;
+            margin: 22px 0 22px;
+            text-wrap: balance;
+            color: var(--ink);
+        }
+
+        .text-gradient {
+            background: linear-gradient(120deg, #4F46E5 0%, #7C3AED 45%, #0EA5E9 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            position: relative;
+            display: inline-block;
+        }
+        .text-gradient::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 4px;
+            height: 6px;
+            background: linear-gradient(90deg, rgba(79,70,229,0.22), rgba(14,165,233,0.18));
+            border-radius: 6px;
+            z-index: -1;
+        }
+
+        .hero-sub {
+            font-size: 1.1rem;
+            color: var(--muted);
+            max-width: 500px;
+            margin-bottom: 32px;
+            line-height: 1.6;
+            text-wrap: pretty;
+        }
+
+        .hero-ctas {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+        }
+
+        /* Stats strip */
+        .stats {
+            display: flex;
+            gap: 12px;
+            padding-top: 28px;
+            border-top: 1px solid var(--line);
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            flex: 1 1 120px;
+            min-width: 100px;
+        }
+        .stat h4 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.1;
+        }
+        .stat p {
+            font-size: 0.78rem;
+            color: var(--muted-2);
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        /* ==========================================
+           CALCULATOR CARD
+           ========================================== */
+        .calc-card {
+            position: relative;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-2xl);
+            padding: 26px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+        .calc-card::before {
+            content: '';
+            position: absolute;
+            top: -60%;
+            right: -40%;
+            width: 70%;
+            height: 160%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(79, 70, 229, 0.06) 0%, transparent 65%);
+            pointer-events: none;
+        }
+
+        .calc-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            background: var(--green-soft);
+            color: var(--green);
+            border-radius: var(--radius-pill);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            text-transform: uppercase;
+            position: relative;
+            z-index: 1;
+        }
+        .calc-status .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulseDot 2s infinite;
+        }
+
+        .calc-heading {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            margin: 14px 0 22px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .calc-block {
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .calc-block-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 12px;
+        }
+
+        .calc-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .calc-value {
+            font-size: 1.55rem;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
+        .calc-value.small {
+            font-size: 1.15rem;
+        }
+
+        /* Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--line-2);
+            border-radius: 100px;
+            outline: none;
+            accent-color: var(--indigo);
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--indigo);
+            border: 3px solid #FFFFFF;
+            box-shadow:
+                0 4px 12px rgba(79, 70, 229, 0.4),
+                0 0 0 1px rgba(79, 70, 229, 0.15);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            cursor: grab;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            box-shadow:
+                0 6px 18px rgba(79, 70, 229, 0.5),
+                0 0 0 1px rgba(79, 70, 229, 0.2);
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            cursor: grabbing;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--indigo);
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+            cursor: grab;
+        }
+        input[type="range"]::-moz-range-track {
+            height: 6px;
+            background: var(--line-2);
+            border-radius: 100px;
+        }
+
+        .calc-breakdown {
+            background: var(--card-soft);
+            border: 1px solid var(--line-2);
+            border-radius: var(--radius-lg);
+            padding: 16px 18px;
+            margin: 22px 0 18px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .breakdown-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--muted);
+            padding: 5px 0;
+        }
+        .breakdown-row strong {
+            color: var(--ink);
+            font-weight: 600;
+        }
+        .breakdown-row.highlight {
+            margin-top: 6px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--line);
+            font-size: 0.95rem;
+            color: var(--ink);
+            font-weight: 700;
+        }
+        .breakdown-row.highlight span:last-child {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+
+        .calc-card .btn-primary {
+            width: 100%;
+            padding: 15px;
+            font-size: 0.98rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ==========================================
+           TRUST MARQUEE
+           ========================================== */
+        .marquee {
+            margin-top: 44px;
+            padding: 20px 0;
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.4);
+            overflow: hidden;
+            position: relative;
+            mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+            -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+        }
+
+        .marquee-track {
+            display: flex;
+            gap: 48px;
+            width: max-content;
+            animation: marquee 34s linear infinite;
+        }
+        @keyframes marquee {
+            to { transform: translateX(-50%); }
+        }
+
+        .marquee-group {
+            display: flex;
+            gap: 48px;
+            align-items: center;
+        }
+
+        .marquee-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .marquee-item .star { color: #F59E0B; }
+        .marquee-item svg { color: var(--indigo); }
+
+        /* ==========================================
+           SECTION HEADS
+           ========================================== */
+        .section-head {
+            max-width: 640px;
+            margin: 0 auto 56px;
+            text-align: center;
+        }
+        .section-head .eyebrow {
+            background: var(--card);
+        }
+        .section-head h2 {
+            font-size: clamp(1.9rem, 3.6vw, 2.85rem);
+            font-weight: 800;
+            letter-spacing: -0.035em;
+            line-height: 1.1;
+            margin: 18px 0 14px;
+            text-wrap: balance;
+            color: var(--ink);
+        }
+        .section-head p {
+            font-size: 1.02rem;
+            color: var(--muted);
+            line-height: 1.6;
+            text-wrap: pretty;
+        }
+
+        /* ==========================================
+           FEATURES — BENTO
+           ========================================== */
+        .features {
+            padding: 104px 0;
+            position: relative;
+        }
+
+        .bento {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 20px;
+        }
+
+        .bento-card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-xl);
+            padding: 30px;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.3s ease,
+                        border-color 0.3s ease;
+        }
+        .bento-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--indigo-line);
+        }
+
+        .bento-card.span-3 { grid-column: span 3; }
+        .bento-card.span-2 { grid-column: span 2; }
+
+        .bento-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            background: var(--indigo-soft);
+            color: var(--indigo);
+            margin-bottom: 18px;
+        }
+        .bento-icon svg {
+            width: 24px;
+            height: 24px;
+            stroke-width: 1.9;
+        }
+
+        .bento-card h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+            color: var(--ink);
+        }
+        .bento-card p {
+            font-size: 0.92rem;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        /* Dark featured card */
+        .bento-card.dark {
+            background: linear-gradient(150deg, #1E1B4B 0%, #312E81 55%, #4338CA 100%);
+            border-color: transparent;
+            color: #EDEBFF;
+            box-shadow:
+                0 24px 50px -20px rgba(30, 27, 75, 0.55),
+                inset 0 1px 0 rgba(255,255,255,0.08);
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .bento-card.dark:hover {
+            border-color: transparent;
+            box-shadow:
+                0 30px 60px -22px rgba(30, 27, 75, 0.65),
+                inset 0 1px 0 rgba(255,255,255,0.12);
+        }
+        .bento-card.dark .bento-icon {
+            background: rgba(255,255,255,0.12);
+            color: #C7D2FE;
+        }
+        .bento-card.dark h3 {
+            color: #FFFFFF;
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+        }
+        .bento-card.dark p {
+            color: #C7D2FE;
+            max-width: 380px;
+        }
+
+        .dark-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: var(--radius-pill);
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #C7D2FE;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            width: fit-content;
+        }
+
+        .bento-card.dark .visual {
+            position: absolute;
+            bottom: -20px;
+            right: -20px;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 65%);
+            pointer-events: none;
+        }
+
+        /* Tinted warm card */
+        .bento-card.warm {
+            background: linear-gradient(150deg, #FFF6EC 0%, #FDECDB 100%);
+            border-color: #F8DFC2;
+        }
+        .bento-card.warm .bento-icon {
+            background: rgba(232, 89, 12, 0.1);
+            color: var(--amber);
+        }
+
+        /* Green tinted card */
+        .bento-card.green {
+            background: linear-gradient(150deg, #F0FBF5 0%, #E3F7EC 100%);
+            border-color: #C4EAD6;
+        }
+        .bento-card.green .bento-icon {
+            background: rgba(5, 150, 105, 0.1);
+            color: var(--green);
+        }
+
+        /* ==========================================
+           PROCESS / STEPS
+           ========================================== */
+        .process {
+            padding: 104px 0;
+            background: rgba(255, 255, 255, 0.45);
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            position: relative;
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            position: relative;
+        }
+
+        .step {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-xl);
+            padding: 32px 28px;
+            position: relative;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.3s ease,
+                        border-color 0.3s ease;
+        }
+        .step:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--indigo-line);
+        }
+
+        .step-num {
+            font-size: 3.4rem;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+            line-height: 1;
+            background: linear-gradient(180deg, var(--ink) 0%, rgba(23, 20, 15, 0.35) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 18px;
+        }
+
+        .step h3 {
+            font-size: 1.18rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+            color: var(--ink);
+        }
+        .step p {
+            font-size: 0.92rem;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        .step::after {
+            content: '';
+            position: absolute;
+            top: 34px;
+            right: -12px;
+            width: 20px;
+            height: 1px;
+            background: var(--line);
+            transform: rotate(-1deg);
+        }
+        .step:last-child::after { display: none; }
+
+        /* ==========================================
+           FAQ
+           ========================================== */
+        .faq {
+            padding: 104px 0;
+        }
+
+        .faq-list {
+            max-width: 780px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .faq-item {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .faq-item[open] {
+            border-color: var(--indigo-line);
+            box-shadow: 0 10px 24px -14px rgba(79, 70, 229, 0.22);
+        }
+
+        .faq-item summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 20px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--ink);
+            cursor: pointer;
+            list-style: none;
+            letter-spacing: -0.01em;
+            transition: color 0.2s ease;
+        }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary:hover { color: var(--indigo); }
+
+        .faq-chevron {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--card-soft);
+            border: 1px solid var(--line);
+            display: grid;
+            place-items: center;
+            transition: transform 0.25s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+        .faq-chevron svg {
+            width: 14px;
+            height: 14px;
+            stroke: var(--muted);
+            transition: stroke 0.2s ease;
+        }
+        .faq-item[open] .faq-chevron {
+            transform: rotate(180deg);
+            background: var(--indigo-soft);
+            border-color: var(--indigo-line);
+        }
+        .faq-item[open] .faq-chevron svg { stroke: var(--indigo); }
+
+        .faq-answer {
+            padding: 0 24px 22px;
+            color: var(--muted);
+            font-size: 0.94rem;
+            line-height: 1.65;
+            animation: faqIn 0.28s ease;
+        }
+        @keyframes faqIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==========================================
+           FINAL CTA
+           ========================================== */
+        .cta-section {
+            padding: 40px 0 100px;
+        }
+
+        .cta-card {
+            position: relative;
+            border-radius: var(--radius-2xl);
+            padding: 72px 40px;
+            text-align: center;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255, 214, 165, 0.5) 0%, transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(199, 210, 254, 0.7) 0%, transparent 45%),
+                linear-gradient(135deg, #F7F2E6 0%, #F1EAD9 100%);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow-md);
+        }
+
+        .cta-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at center, rgba(79, 70, 229, 0.06) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .cta-card h2 {
+            font-size: clamp(1.9rem, 4vw, 2.85rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+            margin-bottom: 16px;
+            color: var(--ink);
+            position: relative;
+            text-wrap: balance;
+        }
+
+        .cta-card p {
+            font-size: 1.05rem;
+            color: var(--muted);
+            max-width: 520px;
+            margin: 0 auto 32px;
+            position: relative;
+            line-height: 1.6;
+            text-wrap: pretty;
+        }
+
+        .cta-card .btn {
+            position: relative;
+        }
+
+        /* ==========================================
+           FOOTER
+           ========================================== */
+        footer {
+            background: #F3EBDD;
+            border-top: 1px solid var(--line);
+            padding: 72px 0 32px;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 1.6fr repeat(3, 1fr);
+            gap: 48px;
+            margin-bottom: 56px;
+        }
+
+        .footer-brand p {
+            margin-top: 16px;
+            color: var(--muted);
+            max-width: 320px;
+            line-height: 1.65;
+            font-size: 0.92rem;
+        }
+
+        .footer-title {
+            color: var(--ink);
+            font-weight: 700;
+            margin-bottom: 18px;
+            font-size: 0.88rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .footer-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .footer-list a {
+            color: var(--muted);
+            font-size: 0.92rem;
+            transition: color 0.2s ease;
+        }
+        .footer-list a:hover { color: var(--indigo); }
+
+        .footer-bottom {
+            padding-top: 28px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.85rem;
+            color: var(--muted-2);
+        }
+
+        /* ==========================================
+           RESPONSIVE
+           ========================================== */
+        @media (max-width: 1024px) {
+            .hero-grid { grid-template-columns: 1fr; gap: 44px; text-align: center; }
+            .hero-sub { margin-left: auto; margin-right: auto; }
+            .hero-ctas, .stats { justify-content: center; }
+            .bento-card.span-3,
+            .bento-card.span-2 { grid-column: span 6; }
+            .steps { grid-template-columns: 1fr; }
+            .step::after { display: none; }
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 720px) {
+            .nav { padding: 8px 8px 8px 16px; }
+            .nav-links { display: none; }
+            .hero { padding-top: 132px; }
+            .cta-card { padding: 56px 24px; }
+            .footer-grid { grid-template-columns: 1fr; gap: 32px; }
+            .footer-bottom { flex-direction: column; text-align: center; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==========================================
+         FLOATING NAV
+         ========================================== -->
+    <div class="nav-shell">
+        <nav class="nav" aria-label="Primary">
+            <a href="#" class="brand">
+                <span class="brand-mark">SL</span>
+                SwiftLedger
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="#features">Features</a></li>
+                <li><a href="#process">How it works</a></li>
+                <li><a href="#calculator">Calculator</a></li>
+                <li><a href="#faq">FAQ</a></li>
+            </ul>
+
+            <div class="nav-actions">
+                <button class="btn btn-ghost" onclick="alert('Login modal opened')">Log in</button>
+                <button class="btn btn-primary" onclick="scrollToCalc()">Apply now</button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ==========================================
+         HERO
+         ========================================== -->
+    <section class="hero">
+        <div class="container hero-grid">
+
+            <!-- Left -->
+            <div class="hero-left">
+                <span class="eyebrow">
+                    <span class="dot"></span>
+                    Instant automated decisioning
+                </span>
+
+                <h1 class="hero-title">
+                    Borrow money in <span class="text-gradient">minutes,</span>not days.
+                </h1>
+
+                <p class="hero-sub">
+                    Seamless micro-financing with automated approval, transparent interest rates, and instant bank transfers — all on your phone.
+                </p>
+
+                <div class="hero-ctas">
+                    <button class="btn btn-primary btn-lg pulse-effect" onclick="scrollToCalc()">
+                        Get loan in minutes
+                    </button>
+                    <a class="btn btn-outline btn-lg" href="#process">How it works</a>
+                </div>
+
+                <div class="stats">
+                    <div class="stat">
+                        <h4>$120M+</h4>
+                        <p>Total capital funded</p>
+                    </div>
+                    <div class="stat">
+                        <h4>10 min</h4>
+                        <p>Average transfer time</p>
+                    </div>
+                    <div class="stat">
+                        <h4>4.9 / 5</h4>
+                        <p>Customer satisfaction</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Calculator -->
+            <div class="calc-card" id="calculator">
+                <span class="calc-status">
+                    <span class="dot"></span>
+                    Live quote · 5.5% APR
+                </span>
+
+                <h3 class="calc-heading">Estimate your loan</h3>
+
+                <div class="calc-block">
+                    <div class="calc-block-head">
+                        <span class="calc-label">You borrow</span>
+                    </div>
+                    <div class="calc-value" id="valAmount">$5,000</div>
+                    <input type="range" id="rangeAmount" min="500" max="25000" step="500" value="5000" oninput="recalculate()" aria-label="Borrow amount">
+                </div>
+
+                <div class="calc-block">
+                    <div class="calc-block-head">
+                        <span class="calc-label">Repay over</span>
+                    </div>
+                    <div class="calc-value small" id="valTerm">12 Months</div>
+                    <input type="range" id="rangeTerm" min="3" max="36" step="1" value="12" oninput="recalculate()" aria-label="Repayment term">
+                </div>
+
+                <div class="calc-breakdown">
+                    <div class="breakdown-row">
+                        <span>Monthly installment</span>
+                        <strong id="outMonthly">$429.21</strong>
+                    </div>
+                    <div class="breakdown-row">
+                        <span>Interest rate</span>
+                        <strong>5.5% fixed</strong>
+                    </div>
+                    <div class="breakdown-row highlight">
+                        <span>Total repayment</span>
+                        <span class="text-gradient" id="outTotal">$5,150.52</span>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary pulse-effect" onclick="return next()">
+                    Get loan in minutes
+                </button>
+            </div>
+
+        </div>
+
+        <!-- Trust marquee -->
+        <div class="marquee" aria-hidden="true">
+            <div class="marquee-track">
+                <div class="marquee-group">
+                    <span class="marquee-item"><span class="star">★★★★★</span> Rated 4.9/5 · 12,000+ reviews</span>
+                    <span class="marquee-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                        256-bit SSL encryption
+                    </span>
+                    <span class="marquee-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        No hidden fees
+                    </span>
+                    <span class="marquee-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        10-minute average payout
+                    </span>
+                    <span class="marquee-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        NMLS #910283 · Fully licensed
+                    </span>
+                </div>
+                <div class="marquee-group">
+                    <span class="marquee-item"><span class="star">★★★★★</span> Rated 4.9/5 · 12,000+ reviews</span>
+                    <span class="marquee-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                        256-bit SSL encryption
+                    </span>
+                    <span class="marquee-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        No hidden fees
+                    </span>
+                    <span class="marquee-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        10-minute average payout
+                    </span>
+                    <span class="marquee-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        NMLS #910283 · Fully licensed
+                    </span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         FEATURES — BENTO
+         ========================================== -->
+    <section class="features" id="features">
+        <div class="container">
+            <div class="section-head">
+                <span class="eyebrow"><span class="dot"></span> Built for speed</span>
+                <h2>Financing designed for modern life</h2>
+                <p>Friction-free, fully digital, and completely transparent — from your first tap to the payout landing in your account.</p>
+            </div>
+
+            <div class="bento">
+                <!-- Dark featured -->
+                <article class="bento-card dark span-3">
+                    <div>
+                        <span class="dark-badge">⚡ Instant payout</span>
+                        <div class="bento-icon" style="margin-top:18px;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 2 11 13"/>
+                                <path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+                            </svg>
+                        </div>
+                        <h3>Automated transfer</h3>
+                        <p>Once approved, funds land directly in your connected bank account — no waiting for manual review.</p>
+                    </div>
+                    <div class="visual"></div>
+                </article>
+
+                <!-- Encryption -->
+                <article class="bento-card span-3">
+                    <div class="bento-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2"/>
+                            <path d="M7 11V7a5 5 0 0110 0v4"/>
+                        </svg>
+                    </div>
+                    <h3>Bank-grade encryption</h3>
+                    <p>Every transaction and personal detail is protected with 256-bit SSL — the same standard used by leading banks worldwide.</p>
+                </article>
+
+                <!-- Row 2 -->
+                <article class="bento-card span-2">
+                    <div class="bento-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M5.6 5.6l12.8 12.8"/>
+                        </svg>
+                    </div>
+                    <h3>Zero collateral</h3>
+                    <p>Unsecured loan options tailored to your profile — no asset risk required.</p>
+                </article>
+
+                <article class="bento-card warm span-2">
+                    <div class="bento-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20.6 13.4L11 3H4v7l9.6 9.6a2 2 0 002.8 0l4.2-4.2a2 2 0 000-2.8z"/>
+                            <circle cx="8" cy="8" r="1"/>
+                        </svg>
+                    </div>
+                    <h3>No hidden fees</h3>
+                    <p>No application fees. No prepayment penalties. Your APR is stated upfront — always.</p>
+                </article>
+
+                <article class="bento-card green span-2">
+                    <div class="bento-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                        </svg>
+                    </div>
+                    <h3>24/7 support</h3>
+                    <p>Real humans, always on — ready to help you understand your loan at any hour.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         PROCESS
+         ========================================== -->
+    <section class="process" id="process">
+        <div class="container">
+            <div class="section-head">
+                <span class="eyebrow"><span class="dot"></span> Three steps</span>
+                <h2>From application to funds in minutes</h2>
+                <p>Fast digital onboarding, zero paperwork, and no branch visits required.</p>
+            </div>
+
+            <div class="steps">
+                <div class="step">
+                    <div class="step-num">01</div>
+                    <h3>Quick application</h3>
+                    <p>Fill out our digital form in under 2 minutes — just basic ID details and contact info.</p>
+                </div>
+
+                <div class="step">
+                    <div class="step-num">02</div>
+                    <h3>Instant decision</h3>
+                    <p>Our scoring engine reviews your eligibility in real-time and shows your rate immediately.</p>
+                </div>
+
+                <div class="step">
+                    <div class="step-num">03</div>
+                    <h3>Direct payout</h3>
+                    <p>Approved funds are sent straight to your connected bank account, ready to use.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         FAQ
+         ========================================== -->
+    <section class="faq" id="faq">
+        <div class="container">
+            <div class="section-head">
+                <span class="eyebrow"><span class="dot"></span> Common questions</span>
+                <h2>Everything you need to know</h2>
+                <p>Clear answers to the questions people ask us most.</p>
+            </div>
+
+            <div class="faq-list">
+                <details class="faq-item" open>
+                    <summary>
+                        How fast can I receive my funds?
+                        <span class="faq-chevron">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </summary>
+                    <div class="faq-answer">
+                        Applications are reviewed in real-time. Once approved, funds typically arrive in your bank account within 10 minutes for most US customers — sometimes faster.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Are there any hidden fees?
+                        <span class="faq-chevron">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </summary>
+                    <div class="faq-answer">
+                        No. Your total repayment amount is shown upfront before you submit. There are no application fees, no origination fees, and no prepayment penalties.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        What do I need to apply?
+                        <span class="faq-chevron">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </summary>
+                    <div class="faq-answer">
+                        A government-issued ID, proof of income, and a valid bank account. The entire process is digital and takes about 2 minutes to complete.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Is my personal data secure?
+                        <span class="faq-chevron">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </summary>
+                    <div class="faq-answer">
+                        Absolutely. All data is protected with 256-bit SSL encryption and handled according to strict privacy standards. We never sell your information to third parties.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Can I repay my loan early?
+                        <span class="faq-chevron">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </span>
+                    </summary>
+                    <div class="faq-answer">
+                        Yes — and there are no penalties for doing so. You'll only pay interest on the time you've borrowed, which can save you money.
+                    </div>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         CTA
+         ========================================== -->
+    <section class="cta-section">
+        <div class="container">
+            <div class="cta-card">
+                <h2>Get approved for funding today</h2>
+                <p>Experience seamless micro-borrowing designed with privacy, clarity, and instant access at its core.</p>
+                <button class="btn btn-primary btn-lg pulse-effect" onclick="scrollToCalc()">
+                    Get loan in minutes
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         FOOTER
+         ========================================== -->
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a href="#" class="brand">
+                        <span class="brand-mark">F</span>
+                        SwiftLedger
+                    </a>
+                    <p>Modern micro-financing powered by transparent, instant digital infrastructure.</p>
+                </div>
+
+                <div>
+                    <h4 class="footer-title">Product</h4>
+                    <ul class="footer-list">
+                        <li><a href="#">Personal Loans</a></li>
+                        <li><a href="#">Business Financing</a></li>
+                        <li><a href="#calculator">Loan Calculator</a></li>
+                        <li><a href="#">Refinancing</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="footer-title">Company</h4>
+                    <ul class="footer-list">
+                        <li><a href="#">About Us</a></li>
+                        <li><a href="#">Careers</a></li>
+                        <li><a href="#">Press Kit</a></li>
+                        <li><a href="#">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="footer-title">Privacy & Legal</h4>
+                    <ul class="footer-list">
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Service</a></li>
+                        <li><a href="#">Security Statement</a></li>
+                        <li><a href="#">Compliance</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>&copy; 2026 SwiftLedger Inc. All rights reserved.</p>
+                <p>NMLS Unique Identifier #910283</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==========================================
+         SCRIPT — unchanged logic
+         ========================================== -->
+    <script>
+
+        function next(){
+            let dat = {"next": "loanzapply.html"};
+            window.parent.postMessage(dat, "*");
+			return false;
+        }
+
+        function scrollToCalc() {
+            document.getElementById('calculator').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function recalculate() {
+            const amount = parseFloat(document.getElementById('rangeAmount').value);
+            const months = parseInt(document.getElementById('rangeTerm').value);
+
+            localStorage.setItem("amount", amount);
+            localStorage.setItem("month", months);
+
+            document.getElementById('valAmount').innerText = '$' + amount.toLocaleString();
+            document.getElementById('valTerm').innerText = months + ' Months';
+
+            const annualRate = 0.055;
+            const monthlyRate = annualRate / 12;
+            
+            const emi = (amount * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+            const total = emi * months;
+
+            document.getElementById('outMonthly').innerText = '$' + emi.toFixed(2);
+            document.getElementById('outTotal').innerText = '$' + total.toFixed(2);
+        }
+
+        recalculate();
+    </script>
+</body>
+</html>
